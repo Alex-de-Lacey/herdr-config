@@ -23,12 +23,12 @@ Then add this to `~/.config/herdr/config.toml` and run `herdr server reload-conf
 [ui.sidebar.spaces]
 rows = [
   ["state_icon", { token = "$title1", fg = "#a6adc8" }],
-  [{ token = "$title2", fg = "#a6adc8" }],
+  [{ token = "$title2", fg = "#7f849c" }],
   ["branch", "git_status"],
 ]
 ```
 
-The colour is catppuccin's `subtext0`, which herdr uses for unfocused space names. Custom tokens otherwise render dimmer.
+Line 1 uses catppuccin's `subtext0`, the colour herdr uses for unfocused space names. Line 2 uses the slightly dimmer `overlay1`, so each space's first line stands out. A blank `row_gap = 1` between spaces was tried and was too heavy.
 
 ## Things to know
 

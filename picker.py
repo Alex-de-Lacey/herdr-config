@@ -2,7 +2,7 @@
 """Pick several herdr spaces and close them at once.
 
 Runs in a herdr popup. ↑/↓ move, Shift+↑/↓ select a range, Space toggles one,
-a selects all, Delete or Backspace closes the selection (or the space under
+a selects all, Enter switches to the space under the cursor, Delete or Backspace closes the selection (or the space under
 the cursor) after a y/n check, Esc or q quits.
 """
 
@@ -73,7 +73,7 @@ def load_spaces():
 def draw(screen, spaces, sel, prompt=None):
     screen.erase()
     height, width = screen.getmaxyx()
-    help_line = "↑↓ move  shift+↑↓ select  space toggle  a all  ⌫ close  esc quit"
+    help_line = "↑↓ move  shift+↑↓ select  space toggle  a all  ⏎ go  ⌫ close  esc quit"
     screen.addnstr(0, 0, help_line, width - 1, curses.A_DIM)
     top = max(0, sel.cursor - (height - 4))
     for row, index in enumerate(range(top, min(len(spaces), top + height - 3))):
@@ -137,6 +137,9 @@ def main(screen):
             sel.toggle()
         elif key == ord("a"):
             sel.toggle_all()
+        elif key in (curses.KEY_ENTER, 10, 13):
+            call("workspace.focus", {"workspace_id": spaces[sel.cursor]["workspace_id"]})
+            return
         elif key in DELETE_KEYS:
             targets = sel.targets()
             if confirm(screen, spaces, sel, targets):

@@ -10,6 +10,7 @@ Close several Herdr spaces at once. Herdr's sidebar can't select more than one s
 | Shift+↑ / Shift+↓ | select a range |
 | Space | select or deselect one |
 | a | select all / none |
+| Enter | switch to the space under the cursor |
 | Delete or Backspace | close the selected spaces, or the one under the cursor; asks y/n first |
 | Esc or q | quit |
 

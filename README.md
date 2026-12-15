@@ -1,0 +1,44 @@
+# Recent Spaces First for Herdr
+
+Keeps Herdr spaces (workspaces) sorted by when you last used them, with the most recent at the top. It works like alt-tab for the sidebar.
+
+## How it works
+
+On `workspace.focused`, the hook starts a detached worker and exits straight away. The worker waits 1.5 s (`DWELL` in `recent.py`). If that space is still focused, the worker moves it to the top with the socket API's `workspace.move` (`insert_index: 0`). Herdr's CLI has no `workspace move` command.
+
+The delay means a space only counts as used once you stay on it. Flicking past a space, such as stepping through the sidebar, leaves the order alone.
+
+Some things to know:
+
+- Numbered workspace keys (`switch_workspace`, `keys.workspaces`) follow sidebar position, so with this on, 2 means "the previous space", like alt-tab.
+- Spaces you haven't visited since installing keep their old relative order below the ones you have.
+- Focusing a space that is already focused fires no event and does nothing.
+
+## Install
+
+```sh
+herdr plugin link "$HOME/Code/herdr-space-recent" --enabled
+```
+
+It needs Herdr 0.9.0+, Linux or macOS, and `python3` with no packages. Herdr runs the plugin from this folder, so keep it here.
+
+## Disable
+
+```sh
+herdr plugin disable local.space-recent   # or: herdr plugin unlink local.space-recent
+```
+
+The sidebar keeps whatever order it has when you disable the plugin.
+
+## Troubleshooting
+
+```sh
+herdr plugin log list --plugin local.space-recent   # hook runs; stdout is the space id
+cat ~/.local/state/herdr/plugins/local.space-recent/errors.log   # worker errors, if any
+```
+
+## Development
+
+```sh
+python3 -m unittest discover -s tests -v
+```

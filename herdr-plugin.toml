@@ -1,0 +1,11 @@
+id = "local.space-recent"
+name = "Recent Spaces First"
+version = "0.1.0"
+min_herdr_version = "0.9.0"
+description = "Keep spaces sorted by when you last used them, most recent at the top."
+platforms = ["linux", "macos"]
+
+# A space moves to the top once it has stayed focused for 1.5 s (see DWELL).
+[[events]]
+on = "workspace.focused"
+command = ["python3", "recent.py", "event"]

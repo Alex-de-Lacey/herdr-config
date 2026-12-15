@@ -4,9 +4,9 @@ Keeps Herdr spaces (workspaces) sorted by when you last used them, with the most
 
 ## How it works
 
-On `workspace.focused`, the hook starts a detached worker and exits straight away. The worker waits 1.5 s (`DWELL` in `recent.py`). If that space is still focused, the worker moves it to the top with the socket API's `workspace.move` (`insert_index: 0`). Herdr's CLI has no `workspace move` command.
+On `workspace.focused`, the hook moves the focused space to the top with the socket API's `workspace.move` (`insert_index: 0`). Herdr's CLI has no `workspace move` command.
 
-The delay means a space only counts as used once you stay on it. Flicking past a space, such as stepping through the sidebar, leaves the order alone.
+There's no delay by default. If stepping through spaces with the keyboard reshuffles them under you, set `DWELL` in `recent.py` to a number of seconds, such as `1.5`. The hook then starts a detached worker that waits that long and moves the space only if it is still focused, so flicking past a space leaves the order alone.
 
 Some things to know:
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Keep herdr spaces sorted by when you last used them, most recent first.
 
-On workspace.focused the hook hands the space to a detached worker and exits
-at once. The worker waits DWELL seconds and moves the space to the top only if
-it is still focused, so stepping through spaces doesn't reshuffle the list
-under you.
+On workspace.focused the focused space moves straight to the top. Set DWELL
+above 0 to count a space as used only after it stays focused that long: the
+hook then hands off to a detached worker that waits and moves the space only
+if it is still focused, so stepping through spaces doesn't reshuffle the list.
 
   recent.py event          workspace.focused hook
   recent.py promote <id>   worker: move <id> to the top if it is still focused
@@ -17,7 +17,7 @@ import subprocess
 import sys
 import time
 
-DWELL = 1.5  # seconds a space must stay focused to count as used
+DWELL = 0  # seconds a space must stay focused to count as used
 SOCKET = os.environ.get("HERDR_SOCKET_PATH") or os.path.expanduser("~/.config/herdr/herdr.sock")
 STATE_DIR = os.environ.get("HERDR_PLUGIN_STATE_DIR") or os.path.expanduser(
     "~/.local/state/herdr-space-recent"
@@ -72,7 +72,8 @@ def spawn_worker(ws_id):
 
 
 def promote(ws_id, sleep=time.sleep):
-    sleep(DWELL)
+    if DWELL:
+        sleep(DWELL)
     space = focused_space(call("workspace.list")["workspaces"])
     if not space or space["workspace_id"] != ws_id or space.get("number") == 1:
         return False
@@ -87,7 +88,7 @@ def main():
     else:
         ws_id = event_workspace()
         if ws_id:
-            spawn_worker(ws_id)
+            spawn_worker(ws_id) if DWELL else promote(ws_id)
             print(ws_id)
 
 

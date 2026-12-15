@@ -1,18 +1,17 @@
 # Recent Spaces First for Herdr
 
-Keeps Herdr spaces (workspaces) sorted by when you last used them, with the most recent at the top. It works like alt-tab for the sidebar.
+Keeps Herdr spaces (workspaces) sorted by when you last sent them a message, with the most recent at the top.
 
 ## How it works
 
-On `workspace.focused`, the hook moves the focused space to the top with the socket API's `workspace.move` (`insert_index: 0`). Herdr's CLI has no `workspace move` command.
+On `pane.agent_status_changed`, when a space's agent starts `working` while that space is focused, the plugin moves it to the top with the socket API's `workspace.move` (`insert_index: 0`). Herdr's CLI has no `workspace move` command.
 
-There's no delay by default. If stepping through spaces with the keyboard reshuffles them under you, set `DWELL` in `recent.py` to a number of seconds, such as `1.5`. The hook then starts a detached worker that waits that long and moves the space only if it is still focused, so flicking past a space leaves the order alone.
+So sending a message moves a space up, and only clicking on it doesn't. An agent that starts work in a space you're not looking at, such as a loop or one prompted by another agent, doesn't move either.
 
 Some things to know:
 
-- Numbered workspace keys (`switch_workspace`, `keys.workspaces`) follow sidebar position, so with this on, 2 means "the previous space", like alt-tab.
-- Spaces you haven't visited since installing keep their old relative order below the ones you have.
-- Focusing a space that is already focused fires no event and does nothing.
+- If you send a message and switch away before herdr sees the agent start (usually well under a second), that space won't move.
+- Spaces without an agent (plain shells) never move.
 
 ## Install
 

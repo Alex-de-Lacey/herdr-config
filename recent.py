@@ -1,27 +1,19 @@
 #!/usr/bin/env python3
-"""Keep herdr spaces sorted by when you last used them, most recent first.
+"""Keep herdr spaces sorted by when you last sent them a message, newest first.
 
-On workspace.focused the focused space moves straight to the top. Set DWELL
-above 0 to count a space as used only after it stays focused that long: the
-hook then hands off to a detached worker that waits and moves the space only
-if it is still focused, so stepping through spaces doesn't reshuffle the list.
+On pane.agent_status_changed, when a space's agent starts working while that
+space is focused (you just sent it a message), the space moves to the top.
+Clicking through spaces leaves the order alone, and so does an agent that
+starts work in a space you're not looking at.
 
-  recent.py event          workspace.focused hook
-  recent.py promote <id>   worker: move <id> to the top if it is still focused
+  recent.py   pane.agent_status_changed hook
 """
 
 import json
 import os
 import socket
-import subprocess
-import sys
-import time
 
-DWELL = 0  # seconds a space must stay focused to count as used
 SOCKET = os.environ.get("HERDR_SOCKET_PATH") or os.path.expanduser("~/.config/herdr/herdr.sock")
-STATE_DIR = os.environ.get("HERDR_PLUGIN_STATE_DIR") or os.path.expanduser(
-    "~/.local/state/herdr-space-recent"
-)
 
 
 def call(method, params=None):
@@ -43,53 +35,32 @@ def call(method, params=None):
     return reply["result"]
 
 
-def focused_space(spaces):
-    return next((w for w in spaces if w.get("focused")), None)
+def started_working(event):
+    """The workspace whose agent the event says just started working, if any."""
+    data = event.get("data") or event
+    if data.get("agent_status") != "working":
+        return None
+    return data.get("workspace_id")
 
 
-def event_workspace():
-    try:
-        event = json.loads(os.environ.get("HERDR_PLUGIN_EVENT_JSON") or "{}")
-    except ValueError:
-        event = {}
-    ws_id = (event.get("data") or event).get("workspace_id")
-    if ws_id:
-        return ws_id
-    space = focused_space(call("workspace.list")["workspaces"])
-    return space and space["workspace_id"]
-
-
-def spawn_worker(ws_id):
-    os.makedirs(STATE_DIR, exist_ok=True)
-    with open(os.path.join(STATE_DIR, "errors.log"), "a") as log:
-        subprocess.Popen(
-            [sys.executable, os.path.abspath(__file__), "promote", ws_id],
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=log,
-            start_new_session=True,
-        )
-
-
-def promote(ws_id, sleep=time.sleep):
-    if DWELL:
-        sleep(DWELL)
-    space = focused_space(call("workspace.list")["workspaces"])
-    if not space or space["workspace_id"] != ws_id or space.get("number") == 1:
+def promote(ws_id):
+    """Move ws_id to the top if it's the focused space and not already there."""
+    spaces = call("workspace.list")["workspaces"]
+    space = next((w for w in spaces if w["workspace_id"] == ws_id), None)
+    if not space or not space.get("focused") or space.get("number") == 1:
         return False
     call("workspace.move", {"workspace_id": ws_id, "insert_index": 0})
     return True
 
 
 def main():
-    mode = sys.argv[1] if len(sys.argv) > 1 else "event"
-    if mode == "promote":
-        promote(sys.argv[2])
-    else:
-        ws_id = event_workspace()
-        if ws_id:
-            spawn_worker(ws_id) if DWELL else promote(ws_id)
-            print(ws_id)
+    try:
+        event = json.loads(os.environ.get("HERDR_PLUGIN_EVENT_JSON") or "{}")
+    except ValueError:
+        return
+    ws_id = started_working(event)
+    if ws_id and promote(ws_id):
+        print(f"{ws_id} -> top")
 
 
 if __name__ == "__main__":

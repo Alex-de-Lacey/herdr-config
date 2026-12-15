@@ -1,4 +1,3 @@
-import json
 import os
 import sys
 import unittest
@@ -8,61 +7,62 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import recent  # noqa: E402
 
 
-def spaces(order, focused):
-    return [
-        {"workspace_id": ws, "number": i + 1, "focused": ws == focused}
-        for i, ws in enumerate(order)
-    ]
-
-
 class FakeHerdr:
     def __init__(self, order, focused):
         self.order, self.focused, self.moves = list(order), focused, []
 
     def __call__(self, method, params=None):
         if method == "workspace.list":
-            return {"workspaces": spaces(self.order, self.focused)}
+            return {
+                "workspaces": [
+                    {"workspace_id": ws, "number": i + 1, "focused": ws == self.focused}
+                    for i, ws in enumerate(self.order)
+                ]
+            }
         if method == "workspace.move":
-            self.moves.append((params["workspace_id"], params["insert_index"]))
+            self.moves.append(params["workspace_id"])
             self.order.remove(params["workspace_id"])
             self.order.insert(params["insert_index"], params["workspace_id"])
             return {}
         raise AssertionError(method)
 
 
-class PromoteTest(unittest.TestCase):
-    def run_promote(self, herdr, ws_id):
-        with mock.patch.object(recent, "call", herdr):
-            return recent.promote(ws_id, sleep=lambda _: None)
+def status_event(ws_id, status):
+    return {
+        "event": "pane_agent_status_changed",
+        "data": {"type": "pane_agent_status_changed", "workspace_id": ws_id,
+                 "pane_id": f"{ws_id}:p1", "agent_status": status},
+    }
 
-    def test_moves_still_focused_space_to_top(self):
+
+class StartedWorkingTest(unittest.TestCase):
+    def test_working_status_names_its_workspace(self):
+        self.assertEqual(recent.started_working(status_event("w5", "working")), "w5")
+
+    def test_other_statuses_are_ignored(self):
+        for status in ("idle", "done", "blocked", "unknown"):
+            self.assertIsNone(recent.started_working(status_event("w5", status)))
+
+
+class PromoteTest(unittest.TestCase):
+    def promote(self, herdr, ws_id):
+        with mock.patch.object(recent, "call", herdr):
+            return recent.promote(ws_id)
+
+    def test_moves_the_focused_space_to_top(self):
         herdr = FakeHerdr(["a", "b", "c"], focused="c")
-        self.assertTrue(self.run_promote(herdr, "c"))
+        self.assertTrue(self.promote(herdr, "c"))
         self.assertEqual(herdr.order, ["c", "a", "b"])
 
-    def test_skips_space_you_already_left(self):
-        herdr = FakeHerdr(["a", "b", "c"], focused="b")
-        self.assertFalse(self.run_promote(herdr, "c"))
+    def test_leaves_a_background_space_alone(self):
+        herdr = FakeHerdr(["a", "b", "c"], focused="a")
+        self.assertFalse(self.promote(herdr, "c"))
         self.assertEqual(herdr.moves, [])
 
-    def test_skips_space_already_on_top(self):
+    def test_leaves_the_top_space_alone(self):
         herdr = FakeHerdr(["a", "b"], focused="a")
-        self.assertFalse(self.run_promote(herdr, "a"))
+        self.assertFalse(self.promote(herdr, "a"))
         self.assertEqual(herdr.moves, [])
-
-
-class EventWorkspaceTest(unittest.TestCase):
-    def workspace_for(self, event, herdr=None):
-        env = {"HERDR_PLUGIN_EVENT_JSON": json.dumps(event)}
-        with mock.patch.dict(os.environ, env), mock.patch.object(recent, "call", herdr):
-            return recent.event_workspace()
-
-    def test_reads_id_from_event_data(self):
-        self.assertEqual(self.workspace_for({"event": "workspace_focused", "data": {"type": "workspace_focused", "workspace_id": "w5"}}), "w5")
-
-    def test_falls_back_to_focused_space(self):
-        herdr = FakeHerdr(["a", "b"], focused="b")
-        self.assertEqual(self.workspace_for({"event": "workspace.focused"}, herdr), "b")
 
 
 if __name__ == "__main__":

@@ -11,10 +11,10 @@ Close several Herdr spaces at once. Herdr's sidebar can't select more than one s
 | Space | select or deselect one |
 | a | select all / none |
 | Enter | switch to the space under the cursor |
-| Delete or Backspace | close the selected spaces, or the one under the cursor; asks y/n first |
+| Delete or Backspace | close the selected spaces, or the one under the cursor, straight away |
 | Esc or q | quit |
 
-The prompt says how many of the spaces have an agent working. Closing a space kills its panes.
+There is no confirmation. Closing a space kills its panes.
 
 ## Install
 

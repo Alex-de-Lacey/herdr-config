@@ -3,7 +3,7 @@
 
 Runs in a herdr popup. ↑/↓ move, Shift+↑/↓ select a range, Space toggles one,
 a selects all, Enter switches to the space under the cursor, Delete or Backspace closes the selection (or the space under
-the cursor) after a y/n check, Esc or q quits.
+the cursor) straight away, Esc or q quits.
 """
 
 import curses
@@ -91,14 +91,6 @@ def draw(screen, spaces, sel, prompt=None):
     screen.refresh()
 
 
-def confirm(screen, spaces, sel, targets):
-    working = sum(spaces[i].get("agent_status") == "working" for i in targets)
-    noun = "space" if len(targets) == 1 else "spaces"
-    warning = f", {working} with an agent working" if working else ""
-    draw(screen, spaces, sel, f"Close {len(targets)} {noun}{warning}? y/n")
-    return read_key(screen) in (ord("y"), ord("Y"))
-
-
 def read_key(screen):
     """Next key; Esc only when nothing follows it, so stray arrow codes still work."""
     key = screen.getch()
@@ -141,12 +133,10 @@ def main(screen):
             call("workspace.focus", {"workspace_id": spaces[sel.cursor]["workspace_id"]})
             return
         elif key in DELETE_KEYS:
-            targets = sel.targets()
-            if confirm(screen, spaces, sel, targets):
-                for index in targets:
-                    call("workspace.close", {"workspace_id": spaces[index]["workspace_id"]})
-                spaces = load_spaces()
-                sel = Selection(len(spaces), min(sel.cursor, max(0, len(spaces) - 1)))
+            for index in sel.targets():
+                call("workspace.close", {"workspace_id": spaces[index]["workspace_id"]})
+            spaces = load_spaces()
+            sel = Selection(len(spaces), min(sel.cursor, max(0, len(spaces) - 1)))
 
 
 if __name__ == "__main__":

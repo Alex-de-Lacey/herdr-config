@@ -32,7 +32,7 @@ herdr plugin action invoke local.space-autoname.sync
 
 ## How it works
 
-On `pane.agent_status_changed`, the plugin reads all panes in the affected workspace and selects the first agent pane with a usable `terminal_title_stripped` value. It normalizes whitespace, limits the name to 40 characters with an ellipsis, and ignores generic agent names such as `Claude Code` and `Codex`.
+On `pane.agent_status_changed`, the plugin reads all panes in the affected workspace and selects the first agent pane with a usable `terminal_title_stripped` value. It normalizes whitespace, limits the name to 60 characters with an ellipsis, and ignores generic agent names such as `Claude Code` and `Codex`.
 
 The agent supplies the title; this plugin does not generate titles or call an AI service. Updates happen on agent status changes, so a new terminal title may not be reflected until the next status transition. When several agents share a workspace, the first eligible pane in Herdr's returned list wins.
 

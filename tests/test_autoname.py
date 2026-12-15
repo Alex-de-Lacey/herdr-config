@@ -69,9 +69,9 @@ class NamingTests(unittest.TestCase):
         self.assertEqual(self.label, "Fix the bug")
 
     def test_long_title_is_truncated(self):
-        self.panes[0]["terminal_title_stripped"] = "x" * 80
+        self.panes[0]["terminal_title_stripped"] = "x" * 100
         autoname.name_space("w1")
-        self.assertEqual(self.label, "x" * 39 + "…")
+        self.assertEqual(self.label, "x" * (autoname.MAX_LEN - 1) + "…")
 
     def test_event_targets_its_workspace(self):
         event = {"data": {"pane": {"agent": "claude", "workspace_id": "w1"}}}

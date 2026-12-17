@@ -1,0 +1,21 @@
+id = "local.space-bulk-close"
+name = "Bulk Close Spaces"
+version = "0.1.0"
+min_herdr_version = "0.9.0"
+description = "Select several spaces with Shift+arrows and close them at once."
+platforms = ["linux", "macos"]
+
+[[panes]]
+id = "picker"
+title = "Close spaces"
+placement = "popup"
+width = "60%"
+height = "70%"
+command = ["python3", "picker.py"]
+
+# Keybindings can only run actions, so this action opens the popup.
+# Bound to prefix+d in ~/.config/herdr/config.toml.
+[[actions]]
+id = "open"
+title = "Close several spaces…"
+command = ["sh", "-c", "exec \"$HERDR_BIN_PATH\" plugin pane open --plugin local.space-bulk-close --entrypoint picker"]

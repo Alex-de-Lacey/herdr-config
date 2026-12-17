@@ -1,0 +1,28 @@
+id = "local.space-wrap"
+name = "Wrap Space Titles"
+version = "0.1.0"
+min_herdr_version = "0.9.0"
+description = "Show space titles on two sidebar lines, ending in … if still too long."
+platforms = ["linux", "macos"]
+
+# Wrap again whenever the server starts, in case metadata is lost on restart.
+[[startup]]
+command = ["python3", "wrap.py"]
+
+[[events]]
+on = "workspace.created"
+command = ["python3", "wrap.py"]
+
+[[events]]
+on = "workspace.renamed"
+command = ["python3", "wrap.py"]
+
+# Also picks up a sidebar width you've since dragged.
+[[events]]
+on = "workspace.focused"
+command = ["python3", "wrap.py"]
+
+[[actions]]
+id = "wrap"
+title = "Re-wrap space titles now"
+command = ["python3", "wrap.py"]

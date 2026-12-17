@@ -18,9 +18,7 @@ There is no confirmation. Closing a space kills its panes.
 
 ## Install
 
-```sh
-herdr plugin link "$HOME/Code/herdr-space-bulk-close" --enabled
-```
+Installed by the repo's [`install.sh`](../../install.sh), along with the other plugins and `config.toml`. See the [top-level README](../../README.md).
 
 ```toml
 [[keys.command]]

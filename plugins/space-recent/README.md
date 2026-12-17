@@ -15,9 +15,7 @@ Some things to know:
 
 ## Install
 
-```sh
-herdr plugin link "$HOME/Code/herdr-space-recent" --enabled
-```
+Installed by the repo's [`install.sh`](../../install.sh), along with the other plugins and `config.toml`. See the [top-level README](../../README.md).
 
 It needs Herdr 0.9.0+, Linux or macOS, and `python3` with no packages. Herdr runs the plugin from this folder, so keep it here.
 

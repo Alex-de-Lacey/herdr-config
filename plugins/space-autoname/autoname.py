@@ -24,7 +24,7 @@ STATE_DIR = os.environ.get("HERDR_PLUGIN_STATE_DIR") or os.path.expanduser(
 )
 STATE_PATH = os.path.join(STATE_DIR, "auto-names.json")
 HOME = os.path.expanduser("~")
-MAX_LEN = 60  # fills two 29-column sidebar lines (see herdr-space-wrap)
+MAX_LEN = 60  # fills two 29-column sidebar lines (see space-wrap)
 # Titles agents show before they have a real one.
 PLACEHOLDERS = {"claude code", "claude", "codex", "openai codex"}
 

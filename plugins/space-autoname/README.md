@@ -7,24 +7,14 @@ Automatically name Herdr workspaces from agent terminal titles, while preserving
 - Herdr 0.9.0 or newer.
 - Linux or macOS (the plugin uses Python's Unix-only `fcntl` locking).
 - Python 3 available as `python3`; no additional Python packages are needed.
-- Git and GitHub CLI (`gh`), authenticated with access to this private repository.
 
 Install on each device that **runs the Herdr server**. For an SSH workspace, install on the remote host running that workspace.
 
 ## Install
 
-If GitHub CLI is not already authenticated, run `gh auth login`. Then:
+Installed by the repo's [`install.sh`](../../install.sh), along with the other plugins and `config.toml`. See the [top-level README](../../README.md).
 
-```sh
-mkdir -p "$HOME/.local/share/herdr-plugins"
-gh repo clone Alex-de-Lacey/herdr-space-autoname "$HOME/.local/share/herdr-plugins/space-autoname"
-herdr plugin link "$HOME/.local/share/herdr-plugins/space-autoname" --enabled
-herdr plugin list
-```
-
-Keep the clone in place: Herdr runs the plugin from this directory. Its ID is `local.space-autoname`.
-
-Use this clone-and-link method for the private repository so GitHub CLI handles authentication. Installation does not immediately rename every existing workspace; the next agent status change triggers a check, or run:
+Installing doesn't rename existing spaces straight away. The next agent status change triggers a check, or run:
 
 ```sh
 herdr plugin action invoke local.space-autoname.sync
@@ -56,12 +46,7 @@ Last automatic names are stored per device in `auto-names.json` under Herdr's `H
 
 ## Update
 
-```sh
-git -C "$HOME/.local/share/herdr-plugins/space-autoname" pull --ff-only
-herdr plugin link "$HOME/.local/share/herdr-plugins/space-autoname" --enabled
-```
-
-Re-linking refreshes Herdr's registered manifest, including event hooks and actions.
+`git pull` in the repo, then run `install.sh` again. It re-links each plugin, which refreshes herdr's copy of the manifest (event hooks and actions).
 
 ## Disable or unlink
 

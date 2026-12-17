@@ -12,10 +12,7 @@ It wraps again on server startup, on `workspace.created`, on `workspace.renamed`
 
 ## Install
 
-```sh
-herdr plugin link "$HOME/Code/herdr-space-wrap" --enabled
-herdr plugin action invoke local.space-wrap.wrap
-```
+Installed by the repo's [`install.sh`](../../install.sh), along with the other plugins and `config.toml`. See the [top-level README](../../README.md).
 
 Then add this to `~/.config/herdr/config.toml` and run `herdr server reload-config`:
 

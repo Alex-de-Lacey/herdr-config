@@ -1,0 +1,19 @@
+onboarding = false
+
+# Space titles wrap onto two lines, ending in … if still too long.
+# $title1/$title2 come from the local.space-wrap plugin (plugins/space-wrap).
+# To undo, delete this section.
+[ui.sidebar.spaces]
+rows = [
+  ["state_icon", { token = "$title1", fg = "#a6adc8" }],
+  [{ token = "$title2", fg = "#7f849c" }],  # a shade dimmer, so each space's first line stands out
+  ["branch", "git_status"],
+]
+
+# Ctrl+B then D: pick several spaces (Shift+↑/↓) and close them (⌫).
+# From the local.space-bulk-close plugin (plugins/space-bulk-close).
+[[keys.command]]
+key = "prefix+d"
+type = "plugin_action"
+command = "local.space-bulk-close.open"
+description = "close several spaces"

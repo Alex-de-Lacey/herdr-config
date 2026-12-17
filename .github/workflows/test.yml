@@ -1,0 +1,20 @@
+name: Test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run each plugin's tests
+        run: |
+          for p in plugins/*/; do
+            echo "== $p"
+            (cd "$p" && python3 -m unittest discover -s tests -v)
+          done
+      - name: Check install.sh syntax
+        run: sh -n install.sh

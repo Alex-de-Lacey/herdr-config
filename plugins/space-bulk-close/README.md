@@ -7,14 +7,16 @@ Close several Herdr spaces at once. Herdr's sidebar can't select more than one s
 | Key | Does |
 | --- | --- |
 | ↑ / ↓ (or k / j) | move |
-| Shift+↑ / Shift+↓ | select a range |
-| Space | select or deselect one |
+| Spacebar | select or unselect one |
+| Shift+↑ / Shift+↓ | select a range: the first press takes just the current space, further presses stretch or shrink it. Starting on a selected space unselects instead |
 | a | select all / none |
 | Enter | switch to the space under the cursor |
 | Delete or Backspace | close the selected spaces, or the one under the cursor, straight away |
 | Esc or q | quit |
 
 There is no confirmation. Closing a space kills its panes.
+
+Herdr closes spaces one at a time and waits up to half a second for programs that ignore the hangup (agents often do). The picker sends the same signals (hangup, terminate, kill) to all the selected spaces at once first, so that wait happens once.
 
 ## Install
 

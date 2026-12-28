@@ -1,20 +1,27 @@
 #!/usr/bin/env python3
 """Pick several herdr spaces and close them at once.
 
-Runs in a herdr popup. ↑/↓ move, Shift+↑/↓ select a range, Space toggles one,
-a selects all, Enter switches to the space under the cursor, Delete or Backspace closes the selection (or the space under
-the cursor) straight away, Esc or q quits.
+Runs in a herdr popup. ↑/↓ move, the spacebar selects or unselects one space,
+Shift+↑/↓ does the same for a range, a selects all or none, Enter switches to
+the space under the cursor, Delete or Backspace closes the selection (or the
+space under the cursor) straight away, Esc or q quits.
 """
 
 import curses
 import json
 import os
+import signal
 import socket
+import subprocess
+import time
 
 SOCKET = os.environ.get("HERDR_SOCKET_PATH") or os.path.expanduser("~/.config/herdr/herdr.sock")
 DELETE_KEYS = {curses.KEY_DC, curses.KEY_BACKSPACE, 127, 8}
 QUIT_KEYS = {27, ord("q")}
 STATUS_ICONS = {"working": "●", "blocked": "!", "done": "✓", "idle": "○"}
+HELP = ("↑↓ move   spacebar select/unselect   shift+↑↓ range",
+        "a all/none   ⏎ go to   ⌫ close   esc quit")
+GRACE = 0.25  # seconds between signals, the same as herdr's own
 
 
 def call(method, params=None):
@@ -37,21 +44,29 @@ def call(method, params=None):
 
 
 class Selection:
-    """Cursor plus selected rows, with Shift+arrow range selection from an anchor."""
+    """Cursor plus selected rows, with Shift+arrow ranges from an anchor.
+
+    The first Shift+arrow acts on the cursor's row alone; further ones stretch
+    or shrink the range. Starting on a selected row unselects instead.
+    """
 
     def __init__(self, count, cursor=0):
         self.count, self.cursor = count, cursor
         self.selected, self.anchor, self.base = set(), None, set()
+        self.adding = True
 
     def move(self, step, extend=False):
-        if extend and self.anchor is None:
-            self.anchor, self.base = self.cursor, set(self.selected)
-        elif not extend:
+        if not extend:
             self.anchor = None
+        elif self.anchor is None:
+            self.anchor, self.base = self.cursor, set(self.selected)
+            self.adding = self.cursor not in self.selected
+            step = 0
         self.cursor = max(0, min(self.count - 1, self.cursor + step))
         if extend:
             low, high = sorted((self.anchor, self.cursor))
-            self.selected = self.base | set(range(low, high + 1))
+            rows = set(range(low, high + 1))
+            self.selected = self.base | rows if self.adding else self.base - rows
 
     def toggle(self):
         self.anchor = None
@@ -70,13 +85,78 @@ def load_spaces():
     return call("workspace.list")["workspaces"]
 
 
-def draw(screen, spaces, sel, prompt=None):
+def session_members(leaders):
+    """Processes in the terminal sessions led by leaders, without the leaders."""
+    pids = subprocess.run(["ps", "-axo", "pid="], capture_output=True, text=True).stdout.split()
+    members = set()
+    for pid in map(int, pids):
+        try:
+            if pid not in leaders and os.getsid(pid) in leaders:
+                members.add(pid)
+        except OSError:  # already gone, or not ours to look at
+            pass
+    return members
+
+
+def stop_programs(workspace_ids):
+    """Stop everything running in these spaces, except the shells themselves.
+
+    Herdr closes spaces one by one and waits up to half a second in each for
+    programs that ignore the hangup. Sending the same signals to all of the
+    spaces together means that wait happens once, not once per space.
+    """
+    leaders = set()
+    for pane in call("pane.list")["panes"]:
+        if pane["workspace_id"] in workspace_ids:
+            try:
+                info = call("pane.process_info", {"pane_id": pane["pane_id"]})["process_info"]
+            except RuntimeError:  # pane just went away
+                continue
+            if info.get("shell_pid"):
+                leaders.add(info["shell_pid"])
+    leaders.discard(os.getsid(0))  # never this picker
+    for sig in (signal.SIGHUP, signal.SIGTERM, signal.SIGKILL):
+        members = session_members(leaders)
+        if not members:
+            return
+        for pid in members:
+            try:
+                os.kill(pid, sig)
+            except OSError:
+                pass
+        deadline = time.monotonic() + GRACE
+        while time.monotonic() < deadline and session_members(leaders):
+            time.sleep(0.02)
+
+
+def close_spaces(workspace_ids, progress=lambda done: None):
+    """Close the spaces; returns the error for any that wouldn't close."""
+    progress(0)
+    try:
+        stop_programs(set(workspace_ids))
+    except (OSError, RuntimeError):
+        pass  # only a head start; herdr stops whatever is left
+    errors = []
+    for done, workspace_id in enumerate(workspace_ids, 1):
+        try:
+            call("workspace.close", {"workspace_id": workspace_id})
+        except (OSError, RuntimeError) as error:
+            errors.append((workspace_id, str(error)))
+        progress(done)
+    if errors:  # a space that closed by itself meanwhile is not a failure
+        open_ids = {space["workspace_id"] for space in load_spaces()}
+        errors = [message for workspace_id, message in errors if workspace_id in open_ids]
+    return errors
+
+
+def draw(screen, spaces, sel, status=None):
     screen.erase()
     height, width = screen.getmaxyx()
-    help_line = "↑↓ move  shift+↑↓ select  space toggle  a all  ⏎ go  ⌫ close  esc quit"
-    screen.addnstr(0, 0, help_line, width - 1, curses.A_DIM)
-    top = max(0, sel.cursor - (height - 4))
-    for row, index in enumerate(range(top, min(len(spaces), top + height - 3))):
+    for row, line in enumerate(HELP):
+        screen.addnstr(row, 0, line, width - 1, curses.A_DIM)
+    visible = max(1, height - 5)  # help, blank, list, blank, status
+    top = max(0, sel.cursor - visible + 1)
+    for row, index in enumerate(range(top, min(len(spaces), top + visible))):
         space = spaces[index]
         mark = "■" if index in sel.selected else "□"
         icon = STATUS_ICONS.get(space.get("agent_status"), " ")
@@ -85,9 +165,11 @@ def draw(screen, spaces, sel, prompt=None):
         attr = curses.A_REVERSE if index == sel.cursor else curses.A_NORMAL
         if index in sel.selected:
             attr |= curses.A_BOLD
-        screen.addnstr(row + 2, 0, line.ljust(width - 1), width - 1, attr)
-    if prompt:
-        screen.addnstr(height - 1, 0, prompt, width - 1, curses.A_BOLD)
+        screen.addnstr(row + 3, 0, line.ljust(width - 1), width - 1, attr)
+    if status is None:
+        status = (f"{len(sel.selected)} selected" if sel.selected
+                  else "None selected: ⌫ closes the highlighted space")
+    screen.addnstr(height - 1, 0, status, width - 1, curses.A_BOLD)
     screen.refresh()
 
 
@@ -112,8 +194,10 @@ def main(screen):
     spaces = load_spaces()
     focused = next((i for i, w in enumerate(spaces) if w.get("focused")), 0)
     sel = Selection(len(spaces), focused)
+    status = None
     while spaces:
-        draw(screen, spaces, sel)
+        draw(screen, spaces, sel, status)
+        status = None
         key = read_key(screen)
         if key in QUIT_KEYS:
             return
@@ -133,8 +217,12 @@ def main(screen):
             call("workspace.focus", {"workspace_id": spaces[sel.cursor]["workspace_id"]})
             return
         elif key in DELETE_KEYS:
-            for index in sel.targets():
-                call("workspace.close", {"workspace_id": spaces[index]["workspace_id"]})
+            ids = [spaces[index]["workspace_id"] for index in sel.targets()]
+            errors = close_spaces(ids, lambda done: draw(
+                screen, spaces, sel, f"Closing… {done}/{len(ids)}"))
+            if errors:
+                status = f"{len(errors)} not closed: {errors[0]}"
+            curses.flushinp()  # a repeated ⌫ must not close the next space too
             spaces = load_spaces()
             sel = Selection(len(spaces), min(sel.cursor, max(0, len(spaces) - 1)))
 

@@ -7,26 +7,48 @@ from picker import Selection  # noqa: E402
 
 
 class SelectionTest(unittest.TestCase):
+    def shift(self, sel, *steps):
+        for step in steps:
+            sel.move(step, extend=True)
+
+    def test_first_shift_arrow_selects_only_the_current_row(self):
+        for step in (1, -1):
+            sel = Selection(6, cursor=2)
+            self.shift(sel, step)
+            self.assertEqual((sel.selected, sel.cursor), ({2}, 2))
+
     def test_shift_arrows_select_a_range(self):
         sel = Selection(6, cursor=1)
-        sel.move(1, extend=True)
-        sel.move(1, extend=True)
+        self.shift(sel, 1, 1, 1)
         self.assertEqual(sel.targets(), [1, 2, 3])
 
-    def test_shift_back_shrinks_the_range(self):
+    def test_shift_back_shrinks_the_range_to_one(self):
         sel = Selection(6, cursor=1)
-        for _ in range(3):
-            sel.move(1, extend=True)
-        sel.move(-1, extend=True)
-        self.assertEqual(sel.targets(), [1, 2, 3])
+        self.shift(sel, 1, 1, 1, -1)
+        self.assertEqual(sel.targets(), [1, 2])
+        self.shift(sel, -1)
+        self.assertEqual(sel.targets(), [1])
+
+    def test_shift_from_a_selected_row_unselects(self):
+        sel = Selection(5)
+        sel.toggle_all()
+        sel.move(1)
+        self.shift(sel, 1, 1)
+        self.assertEqual(sel.selected, {0, 3, 4})
+        self.shift(sel, -1)
+        self.assertEqual(sel.selected, {0, 2, 3, 4})
+
+    def test_toggle_unselects_after_a_shift_select(self):
+        sel = Selection(3)
+        self.shift(sel, 1)
+        sel.toggle()
+        self.assertEqual(sel.selected, set())
 
     def test_new_range_keeps_earlier_selection(self):
         sel = Selection(8, cursor=0)
-        sel.move(1, extend=True)          # 0-1
-        sel.move(1)
-        sel.move(1)
-        sel.move(1)                       # cursor 4, no extend
-        sel.move(1, extend=True)          # 4-5
+        self.shift(sel, 1, 1)             # 0-1
+        sel.move(3)                       # cursor 4, no extend
+        self.shift(sel, 1, 1)             # 4-5
         self.assertEqual(sel.targets(), [0, 1, 4, 5])
 
     def test_space_toggles_and_nothing_selected_means_cursor(self):

@@ -6,7 +6,7 @@ Close several Herdr spaces at once. Herdr's sidebar can't select more than one s
 
 | Key | Does |
 | --- | --- |
-| ↑ / ↓ (or k / j) | move |
+| ↑ / ↓ (or k / j) | move, wrapping around at the top and bottom |
 | Spacebar | select or unselect one |
 | Shift+↑ / Shift+↓ | select a range: the first press takes just the current space, further presses stretch or shrink it. Starting on a selected space unselects instead |
 | a | select all / none |

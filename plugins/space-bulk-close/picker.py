@@ -62,11 +62,13 @@ class Selection:
             self.anchor, self.base = self.cursor, set(self.selected)
             self.adding = self.cursor not in self.selected
             step = 0
-        self.cursor = max(0, min(self.count - 1, self.cursor + step))
         if extend:
+            self.cursor = max(0, min(self.count - 1, self.cursor + step))
             low, high = sorted((self.anchor, self.cursor))
             rows = set(range(low, high + 1))
             self.selected = self.base | rows if self.adding else self.base - rows
+        else:  # wrap around at the ends; ranges stop there instead
+            self.cursor = (self.cursor + step) % self.count
 
     def toggle(self):
         self.anchor = None

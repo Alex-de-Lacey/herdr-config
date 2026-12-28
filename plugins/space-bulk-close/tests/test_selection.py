@@ -59,11 +59,20 @@ class SelectionTest(unittest.TestCase):
         sel.toggle()
         self.assertEqual(sel.targets(), [0, 2])
 
-    def test_cursor_stays_in_bounds(self):
-        sel = Selection(2, cursor=0)
-        sel.move(-1, extend=True)
-        sel.move(5)
-        self.assertEqual(sel.cursor, 1)
+    def test_plain_arrows_wrap_around(self):
+        sel = Selection(4, cursor=0)
+        sel.move(-1)
+        self.assertEqual(sel.cursor, 3)
+        sel.move(1)
+        self.assertEqual(sel.cursor, 0)
+
+    def test_ranges_stop_at_the_ends(self):
+        sel = Selection(4, cursor=1)
+        self.shift(sel, -1, -1, -1, -1)
+        self.assertEqual((sel.selected, sel.cursor), ({0, 1}, 0))
+        sel = Selection(4, cursor=2)
+        self.shift(sel, 1, 1, 1, 1)
+        self.assertEqual((sel.selected, sel.cursor), ({2, 3}, 3))
 
     def test_select_all_toggles(self):
         sel = Selection(3)

@@ -17,3 +17,24 @@ key = "prefix+d"
 type = "plugin_action"
 command = "local.space-bulk-close.open"
 description = "close several spaces"
+
+# Ctrl+B then Shift+C / Shift+A / Shift+O: open a new space in the current
+# folder and start Claude Code / Antigravity / Codex in it (bin/new-space).
+# Codex is O for OpenAI, because Shift+X is herdr's "close tab".
+[[keys.command]]
+key = "prefix+shift+c"
+type = "shell"
+command = "~/Code/herdr-config/bin/new-space claude"
+description = "new space with Claude Code"
+
+[[keys.command]]
+key = "prefix+shift+a"
+type = "shell"
+command = "~/Code/herdr-config/bin/new-space agy"
+description = "new space with Antigravity"
+
+[[keys.command]]
+key = "prefix+shift+o"
+type = "shell"
+command = "~/Code/herdr-config/bin/new-space codex"
+description = "new space with Codex"

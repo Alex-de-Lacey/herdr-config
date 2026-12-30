@@ -1,6 +1,6 @@
 # herdr-config
 
-My [herdr](https://herdr.dev) setup: `config.toml` plus four local plugins, kept in one repo so every machine stays in sync.
+My [herdr](https://herdr.dev) setup: `config.toml`, a few shortcuts and four local plugins, kept in one repo so every machine stays in sync.
 
 | Plugin | What it does |
 |---|---|
@@ -8,6 +8,18 @@ My [herdr](https://herdr.dev) setup: `config.toml` plus four local plugins, kept
 | [space-wrap](plugins/space-wrap) | Wraps space titles onto two sidebar lines, with the second line dimmer. |
 | [space-recent](plugins/space-recent) | Moves a space to the top when you send its agent a message. |
 | [space-bulk-close](plugins/space-bulk-close) | Ctrl+B D opens a picker: Shift+↑/↓ selects, ⌫ closes. |
+
+## Shortcuts
+
+Each one opens a new space in the current folder and starts an agent in it. The agent's command has to be installed on that machine.
+
+| Keys | Starts |
+|---|---|
+| Ctrl+B, Shift+C | Claude Code (`claude`) |
+| Ctrl+B, Shift+A | Antigravity (`agy`) |
+| Ctrl+B, Shift+O | Codex (`codex`) |
+
+They run [`bin/new-space`](bin/new-space) from `~/Code/herdr-config`, so keep the repo there. To add another agent, copy one of the `[[keys.command]]` blocks in `config.toml`.
 
 ## New machine
 
@@ -32,7 +44,7 @@ To change something, edit it here (including `config.toml`, which is the file he
 
 ## Updating herdr
 
-`herdr update` only replaces the herdr binary, so this repo isn't touched. If a plugin stops working after an update, check `herdr plugin log`. Don't run `herdr config reset-keys`, because it removes the Ctrl+B D binding. If herdr ever rewrites `config.toml` in place, the symlink becomes a plain file. `git status` won't show that, but `ls -l ~/.config/herdr/config.toml` will, and running `install.sh` again restores the link, keeping herdr's version as a backup.
+`herdr update` only replaces the herdr binary, so this repo isn't touched. If a plugin stops working after an update, check `herdr plugin log`. Don't run `herdr config reset-keys`, because it removes the custom shortcuts. If herdr ever rewrites `config.toml` in place, the symlink becomes a plain file. `git status` won't show that, but `ls -l ~/.config/herdr/config.toml` will, and running `install.sh` again restores the link, keeping herdr's version as a backup.
 
 ## Tests
 

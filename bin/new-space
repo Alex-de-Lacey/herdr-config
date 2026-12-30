@@ -1,0 +1,10 @@
+#!/bin/sh
+# Open a new herdr space in the current folder and run a command in it.
+# Usage (from a [[keys.command]] of type "shell"): new-space <command>
+#
+# `pane run` types into the space's own shell, so aliases and functions work,
+# and quitting the agent leaves you at the prompt.
+set -eu
+pane=$("$HERDR_BIN_PATH" workspace create --focus --cwd "$HERDR_ACTIVE_PANE_CWD" |
+  python3 -c 'import json, sys; print(json.load(sys.stdin)["result"]["root_pane"]["pane_id"])')
+exec "$HERDR_BIN_PATH" pane run "$pane" "$@"

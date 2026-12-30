@@ -16,5 +16,5 @@ jobs:
             echo "== $p"
             (cd "$p" && python3 -m unittest discover -s tests -v)
           done
-      - name: Check install.sh syntax
-        run: sh -n install.sh
+      - name: Check shell script syntax
+        run: sh -n install.sh && sh -n bin/new-space

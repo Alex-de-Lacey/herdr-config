@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Ask for a prompt, then start a Claude Code cloud session with it.
+
+Runs in a herdr popup. The session works on the current folder's GitHub repo
+and is started in auto mode so it doesn't sit waiting for approvals.
+"""
+import os
+import readline  # noqa: F401  (gives input() arrow keys and long lines)
+import select
+import subprocess
+import sys
+import termios
+import tty
+
+
+def git(*args):
+    r = subprocess.run(["git", *args], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def more_waiting():
+    """True if a paste left more lines to read."""
+    old = termios.tcgetattr(sys.stdin)
+    try:
+        tty.setcbreak(sys.stdin, termios.TCSADRAIN)
+        return bool(select.select([sys.stdin], [], [], 0.15)[0])
+    finally:
+        termios.tcsetattr(sys.stdin, termios.TCSADRAIN, old)
+
+
+def read_prompt():
+    lines = [input("> ")]
+    while more_waiting():
+        lines.append(input("> "))
+    return "\n".join(lines).strip()
+
+
+def main():
+    os.chdir(os.environ.get("HERDR_ACTIVE_PANE_CWD") or ".")
+    root = git("rev-parse", "--show-toplevel")
+    if not root:
+        print(f"{os.getcwd()} isn't a git repo, so there's nothing to send to the cloud.")
+        input("\nEnter to close ")
+        return
+    print(f"New cloud session: {os.path.basename(root)} ({git('branch', '--show-current') or 'no branch'})")
+    if git("status", "--porcelain"):
+        print("! Uncommitted changes here won't be in the cloud session.")
+    if git("log", "-1", "--oneline", "HEAD", "--not", "--remotes"):
+        print("! Unpushed commits here may not be in the cloud session. Push first if it needs them.")
+    print("\nWhat should Claude do? (Enter sends, Ctrl+C cancels)")
+    prompt = read_prompt()
+    if not prompt:
+        return
+    print()
+    # "--cloud=" keeps a prompt that starts with "-" from being read as a flag.
+    subprocess.run(["claude", "--cloud=" + prompt, "--permission-mode", "auto"])
+    input("\nEnter to close ")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (KeyboardInterrupt, EOFError):
+        pass

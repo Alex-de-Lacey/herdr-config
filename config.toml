@@ -38,3 +38,13 @@ key = "prefix+shift+o"
 type = "shell"
 command = "~/Code/herdr-config/bin/new-space codex"
 description = "new space with Codex"
+
+# Ctrl+B then Shift+L: type a prompt in a popup and send it to a new Claude Code
+# cloud session for the current repo (bin/cloud-session). L as in cLoud.
+[[keys.command]]
+key = "prefix+shift+l"
+type = "popup"
+command = "~/Code/herdr-config/bin/cloud-session"
+width = "70%"
+height = "50%"
+description = "new Claude cloud session"

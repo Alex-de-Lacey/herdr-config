@@ -11,15 +11,18 @@ My [herdr](https://herdr.dev) setup: `config.toml`, a few shortcuts and four loc
 
 ## Shortcuts
 
-Each one opens a new space in the current folder and starts an agent in it. The agent's command has to be installed on that machine.
+The first three open a new space in the current folder and start an agent in it. The agent's command has to be installed on that machine.
 
 | Keys | Starts |
 |---|---|
 | Ctrl+B, Shift+C | Claude Code (`claude`) |
 | Ctrl+B, Shift+A | Antigravity (`agy`) |
 | Ctrl+B, Shift+O | Codex (`codex`) |
+| Ctrl+B, Shift+L | A Claude Code cloud session: type the prompt in a popup and it's sent, with auto mode requested |
 
-They run [`bin/new-space`](bin/new-space) from `~/Code/herdr-config`, so keep the repo there. To add another agent, copy one of the `[[keys.command]]` blocks in `config.toml`.
+The cloud one needs to be run from a git repo, and only sees what you've pushed to GitHub.
+
+They run [`bin/new-space`](bin/new-space) and [`bin/cloud-session`](bin/cloud-session) from `~/Code/herdr-config`, so keep the repo there. To add another agent, copy one of the `[[keys.command]]` blocks in `config.toml`.
 
 ## New machine
 

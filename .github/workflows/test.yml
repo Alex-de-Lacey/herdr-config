@@ -17,4 +17,4 @@ jobs:
             (cd "$p" && python3 -m unittest discover -s tests -v)
           done
       - name: Check shell script syntax
-        run: sh -n install.sh && sh -n bin/new-space
+        run: sh -n install.sh && sh -n bin/new-space && python3 -c "compile(open('bin/cloud-session').read(), 'cloud-session', 'exec')"
